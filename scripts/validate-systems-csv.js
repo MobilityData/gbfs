@@ -6,13 +6,17 @@
 // Checks:
 //   1. The header row exactly matches the expected GBFS systems schema (order + names).
 //   2. Every data row parses to exactly 10 correctly-quoted fields (catches missing
-//      values, extra commas, and broken/unterminated quoting).
+//      values, extra commas, a quote inside an unquoted value, text after a closing
+//      quote, and broken/unterminated quoting).
 //   3. Required columns must be non-empty -> ERROR (fails the build).
 //        Country Code, Name, Location, System ID, URL, Auto-Discovery URL
 //   4. "Supported Versions" empty -> WARNING (surfaced to author/reviewers, non-fatal).
 //   5. The last 3 Authentication columns are optional and may be empty.
 //
 // A value containing only whitespace counts as empty. Fully blank lines (such as a trailing newline) are ignored.
+// A line containing only whitespace is not blank: it is reported as an error.
+// Line endings must be all LF or all CRLF. A carriage return (CR) not followed by a
+// line feed (LF) is reported as an error.
 //
 // Emits GitHub Actions annotations (::error / ::warning) so issues appear inline on the PR.
 //
@@ -58,19 +62,29 @@ function ghEscapeData(s) {
 }
 
 // Parse CSV into records, tracking the 1-based source line where each record starts.
-// Returns { records: [{ fields, line }], error: {line, message} | null }.
+// Returns { records: [{ fields, line }], errors: [{ line, message }] }.
 function parseCSV(text) {
   const records = [];
+  const errors = [];
   let field = '';
   let fields = [];
   let inQuotes = false;
   let line = 1; // current line number in the source
   let recordStartLine = 1;
   let started = false; // whether the current record has any content
+  let quoteErrorInRecord = false; // report malformed quoting at most once per record
+  let eolStyle = null; // 'LF' or 'CRLF', set by the first line break outside quotes
+  let mixedEolReported = false;
+  let strayCrReported = false;
   let i = 0;
 
   const pushField = () => { fields.push(field); field = ''; };
-  const pushRecord = () => { records.push({ fields, line: recordStartLine }); fields = []; started = false; };
+  const pushRecord = () => {
+    records.push({ fields, line: recordStartLine });
+    fields = [];
+    started = false;
+    quoteErrorInRecord = false;
+  };
 
   while (i < text.length) {
     const c = text[i];
@@ -80,19 +94,73 @@ function parseCSV(text) {
       started = true;
     }
 
+    // A carriage return is only valid as the first half of a CRLF line break.
+    if (c === '\r' && text[i + 1] !== '\n') {
+      if (!strayCrReported) {
+        errors.push({
+          line,
+          message: 'Carriage return (CR) not followed by a line feed (LF). Use LF or CRLF line endings.',
+        });
+        strayCrReported = true;
+      }
+      i++;
+      continue;
+    }
+
     if (inQuotes) {
       if (c === '"') {
         if (text[i + 1] === '"') { field += '"'; i += 2; continue; }
-        inQuotes = false; i++; continue;
+        inQuotes = false; i++;
+        // A closing quote must be followed by a comma, a line break, or the end of
+        // the file. Anything else (such as "Montreal"x) is malformed quoting.
+        // A CR here is either part of a CRLF or reported above as a stray CR.
+        const next = text[i];
+        const atLineBreak = next === '\n' || next === '\r';
+        if (next !== undefined && next !== ',' && !atLineBreak && !quoteErrorInRecord) {
+          errors.push({
+            line,
+            message:
+              'Unexpected character after a closing quote (broken CSV quoting). ' +
+              'A closing quote must be followed by a comma or the end of the line.',
+          });
+          quoteErrorInRecord = true;
+        }
+        continue;
       }
       if (c === '\n') { field += '\n'; line++; i++; continue; }
       field += c; i++; continue;
     }
 
-    if (c === '"') { inQuotes = true; i++; continue; }
+    if (c === '"') {
+      // A quote may only open a field. Inside an unquoted value (such as Bi"xi) it
+      // is malformed quoting; keep it as text so one mistake does not cascade.
+      if (field !== '') {
+        if (!quoteErrorInRecord) {
+          errors.push({
+            line,
+            message:
+              'Quote inside an unquoted value (broken CSV quoting). ' +
+              'Wrap the whole value in quotes and double any quote inside it ("").',
+          });
+          quoteErrorInRecord = true;
+        }
+        field += c; i++; continue;
+      }
+      inQuotes = true; i++; continue;
+    }
     if (c === ',') { pushField(); i++; continue; }
-    if (c === '\r') { i++; continue; }
+    if (c === '\r') { i++; continue; } // first half of a CRLF; the LF ends the record
     if (c === '\n') {
+      const style = text[i - 1] === '\r' ? 'CRLF' : 'LF';
+      if (eolStyle === null) {
+        eolStyle = style;
+      } else if (style !== eolStyle && !mixedEolReported) {
+        errors.push({
+          line,
+          message: `Mixed line endings: this line ends with ${style} but earlier lines use ${eolStyle}.`,
+        });
+        mixedEolReported = true;
+      }
       pushField();
       pushRecord();
       line++; i++;
@@ -102,7 +170,8 @@ function parseCSV(text) {
   }
 
   if (inQuotes) {
-    return { records, error: { line: recordStartLine, message: 'Unterminated quoted field (broken CSV quoting).' } };
+    errors.push({ line: recordStartLine, message: 'Unterminated quoted field (broken CSV quoting).' });
+    return { records, errors };
   }
 
   // Flush trailing record if the file did not end with a newline and had content.
@@ -111,11 +180,17 @@ function parseCSV(text) {
     pushRecord();
   }
 
-  return { records, error: null };
+  return { records, errors };
 }
 
+// A fully blank line: no characters at all.
 function isBlankRecord(fields) {
-  return fields.length === 1 && fields[0].trim() === '';
+  return fields.length === 1 && fields[0] === '';
+}
+
+// A line holding only spaces or tabs. Unlike a blank line, this is a malformed row.
+function isWhitespaceOnlyRecord(fields) {
+  return fields.length === 1 && fields[0] !== '' && fields[0].trim() === '';
 }
 
 function main() {
@@ -127,13 +202,9 @@ function main() {
     process.exit(2);
   }
 
-  const { records, error } = parseCSV(text);
-  const errors = [];
+  const { records, errors: parseErrors } = parseCSV(text);
+  const errors = [...parseErrors];
   const warnings = [];
-
-  if (error) {
-    errors.push({ line: error.line, message: error.message });
-  }
 
   if (records.length === 0) {
     console.error(`::error file=${FILE}::${FILE} is empty.`);
@@ -163,6 +234,11 @@ function main() {
 
     // Ignore fully blank lines (e.g. a trailing newline at end of file).
     if (isBlankRecord(fields)) continue;
+
+    if (isWhitespaceOnlyRecord(fields)) {
+      errors.push({ line, message: 'Line contains only whitespace. Remove it.' });
+      continue;
+    }
 
     if (fields.length !== N) {
       errors.push({
