@@ -46,7 +46,7 @@ MobiltyData has compiled a [project roadmap](https://gbfs.org/community/#in-disc
 ## Current Version *(Recommended)* 
 |   Version | Type  | Release Date |  Status | JSON Schema | Release Notes |
 |:---:|:---:|---|---|---| ---|
-| [v3.1](https://github.com/MobilityData/gbfs/blob/v3.1/gbfs.md) | MINOR  | November 4, 2026 | :white_check_mark: &nbsp; *Current Version*  | forthcoming | [v3.1 Release Notes](https://github.com/MobilityData/gbfs/releases/tag/v3.1) |
+| [v3.1](https://github.com/MobilityData/gbfs/blob/v3.1/gbfs.md) | MINOR  | November 4, 2026 | :white_check_mark: &nbsp; *Current Version*  | [v3.1 Schema](https://github.com/MobilityData/gbfs-json-schema/tree/master/v3.1) | [v3.1 Release Notes](https://github.com/MobilityData/gbfs/releases/tag/v3.1) |
 
 
 ### Upcoming MAJOR Version 
@@ -59,7 +59,7 @@ Release Candidates will receive *Current Version* status when they have been ful
 
 |  Version | Type  | Release Date   | Status                     | JSON Schema                                                                            | Release Notes       |
 |:---:|:-----:|----------------|----------------------------|----------------------------------------------------------------------------------------|---------------------|
-| [v3.2-RC](https://github.com/MobilityData/gbfs/blob/v3.2-RC/gbfs.md) | MINOR | November 5, 2026 | :white_check_mark: Ready for implementation | forthcoming | [v3.2-RC Release Notes](https://github.com/MobilityData/gbfs/releases/tag/v3.2-RC) |
+| [v3.2-RC](https://github.com/MobilityData/gbfs/blob/v3.2-RC/gbfs.md) | MINOR | November 5, 2026 | :white_check_mark: Ready for implementation | [v3.2-RC Schema](https://github.com/MobilityData/gbfs-json-schema/tree/master/v3.2-RC) | [v3.2-RC Release Notes](https://github.com/MobilityData/gbfs/releases/tag/v3.2-RC) |
 
 ### Past Version Releases 
 Past versions with *Supported* status MAY be patched to correct bugs or vulnerabilities but new features will not be introduced.<br />
