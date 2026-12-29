@@ -401,6 +401,7 @@ ES,AMBici,Barcelona,nextbike_bs,https://www.ambici.cat/,https://gbfs.nextbike.ne
 ES,bibo,Boadilla del Monte,nextbike_by,https://www.biciboadilla.com/,https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_by/gbfs.json,2.3,,,
 ES,biciArteixo,"Artexio, ES",nextbike_aa,https://www.biciarteixo.com/,https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_aa/gbfs.json,2.3,,,
 ES,Bicicoruña,A Coruña,acoruna,https://www.bicicoruna.es,https://acoruna.publicbikesystem.net/customer/gbfs/v3.0/gbfs.json,1.1 ; 2.3 ; 3.0,,,
+ES,BiciElx (Elche / Elx),Elche / Elx,elche_bicielx,https://elchesemueve.com/servicios-elche-elx/tarifas-bicielx,https://elchesemueve.com/assets/gbfs/bicielx/gbfs.json,2.3,,,
 ES,bicimad,Madrid,bicimad_madrid,https://www.bicimad.com,https://madrid.publicbikesystem.net/customer/gbfs/v3.0/gbfs.json,1.1 ; 2.3 ; 3.0,,,
 ES,BiciMislata,Mislata,nextbike_ad,https://bicimislata.mibisivalencia.es,https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_ad/gbfs.json,2.3,,,
 ES,Bicing,Barcelona,bike_barcelona,https://www.bicing.barcelona/,https://barcelona.publicbikesystem.net/customer/gbfs/v3.0/gbfs.json,1.1 ; 2.3 ; 3.0,,,
